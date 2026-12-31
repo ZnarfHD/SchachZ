@@ -1,0 +1,12 @@
+services:
+  schachwerk:
+    build: .
+    container_name: schachwerk
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    volumes:
+      # Deine lokale SQLite-Datenbank bleibt bei jedem Update 100% erhalten!
+      - ./data:/app/data

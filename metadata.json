@@ -1,0 +1,6 @@
+{
+  "name": "SchachWerk — Open-Source Schachakademie",
+  "description": "Systematisch Schach lernen nach bewährter Lehrbuch-Methodik: Interaktive Züge, intelligente Taktikrätsel, Endspiel-Drills und Sparring-Engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
