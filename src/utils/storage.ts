@@ -1,4 +1,4 @@
-import { CHESS_LESSONS } from '../data/curriculum';
+import { CHESS_LESSONS } from '../content/curriculum';
 import { ChessLesson, SkillLevel, UserProgress } from '../types/chess';
 import { evaluateAchievements } from './gamification';
 

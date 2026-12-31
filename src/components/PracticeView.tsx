@@ -11,8 +11,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { PRACTICE_SCENARIOS } from '../data/practiceScenarios';
-import { localizeScenario } from '../data/translationsEn';
+import { PRACTICE_SCENARIOS } from '../content/practiceScenarios';
+import { localizeScenario } from '../content/translationsEn';
 import { useLanguage } from '../hooks/useLanguage';
 import { BoardArrow, BoardTheme, PracticeScenario } from '../types/chess';
 import { computeBestMove, evaluatePosition, getMaterialSummary } from '../utils/chessEngine';

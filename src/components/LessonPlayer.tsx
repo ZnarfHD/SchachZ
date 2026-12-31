@@ -17,7 +17,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
-import { localizeLesson } from '../data/translationsEn';
+import { localizeLesson } from '../content/translationsEn';
 import { Language, useLanguage } from '../hooks/useLanguage';
 import { BoardArrow, BoardTheme, ChessLesson } from '../types/chess';
 import { boardThemeLabel, categoryLabel, formatMoveSan } from '../utils/notation';

@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ArrowRight, CheckCircle2, SkipForward, X, XCircle } from 'lucide-react';
-import { CHESS_BOOKS, CHESS_LESSONS } from '../data/curriculum';
-import { localizeBook, localizeLesson } from '../data/translationsEn';
+import { CHESS_BOOKS, CHESS_LESSONS } from '../content/curriculum';
+import { localizeBook, localizeLesson } from '../content/translationsEn';
 import { useLanguage } from '../hooks/useLanguage';
 import { BoardTheme } from '../types/chess';
 import { PLACEMENT_LESSON_IDS } from '../utils/gamification';

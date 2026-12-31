@@ -8,7 +8,7 @@ import { PracticeView } from './components/PracticeView';
 import { OfflineIndicator } from './components/PWAInstallBanner';
 import { RoadmapView } from './components/RoadmapView';
 import { TacticsView } from './components/TacticsView';
-import { CHESS_LESSONS } from './data/curriculum';
+import { CHESS_LESSONS } from './content/curriculum';
 import { useLanguage } from './hooks/useLanguage';
 import { useTheme } from './hooks/useTheme';
 import { AppView, BoardTheme, ChessLesson, SkillLevel, TacticCategory, UserProgress } from './types/chess';

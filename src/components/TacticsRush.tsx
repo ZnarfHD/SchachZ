@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { CheckCircle2, Flame, Heart, Play, RotateCcw, Timer, Trophy, XCircle } from 'lucide-react';
-import { CHESS_LESSONS } from '../data/curriculum';
-import { localizeLesson } from '../data/translationsEn';
+import { CHESS_LESSONS } from '../content/curriculum';
+import { localizeLesson } from '../content/translationsEn';
 import { useLanguage } from '../hooks/useLanguage';
 import { BoardTheme } from '../types/chess';
 import { categoryLabel, formatMoveSan } from '../utils/notation';

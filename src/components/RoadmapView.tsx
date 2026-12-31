@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Award, CheckCircle2, Download, Gauge, Lock, RotateCcw } from 'lucide-react';
-import { CHESS_LESSONS } from '../data/curriculum';
+import { CHESS_LESSONS } from '../content/curriculum';
 import { Language, useLanguage } from '../hooks/useLanguage';
 import { SkillLevel, TacticCategory, UserProgress } from '../types/chess';
 import { ACHIEVEMENTS, getRankInfo } from '../utils/gamification';

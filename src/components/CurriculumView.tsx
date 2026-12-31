@@ -9,8 +9,8 @@ import {
   Gauge,
   Trophy,
 } from 'lucide-react';
-import { CHESS_BOOKS, CHESS_LESSONS } from '../data/curriculum';
-import { localizeBook, localizeLesson } from '../data/translationsEn';
+import { CHESS_BOOKS, CHESS_LESSONS } from '../content/curriculum';
+import { localizeBook, localizeLesson } from '../content/translationsEn';
 import { useLanguage } from '../hooks/useLanguage';
 import { BoardTheme, ChessBook, ChessLesson, SkillLevel, UserProgress } from '../types/chess';
 import { getDailyQuests, getRankInfo } from '../utils/gamification';

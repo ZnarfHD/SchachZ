@@ -22,7 +22,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { CHESS_LESSONS } from '../data/curriculum';
+import { CHESS_LESSONS } from '../content/curriculum';
 import { useLanguage } from '../hooks/useLanguage';
 import { ACCENT_THEMES, AccentTheme } from '../hooks/useTheme';
 import { BoardTheme } from '../types/chess';

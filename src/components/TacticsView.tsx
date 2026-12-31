@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { CHESS_BOOKS, CHESS_LESSONS } from '../data/curriculum';
-import { localizeBook } from '../data/translationsEn';
+import { CHESS_BOOKS, CHESS_LESSONS } from '../content/curriculum';
+import { localizeBook } from '../content/translationsEn';
 import { useLanguage } from '../hooks/useLanguage';
 import { BoardTheme, ChessLesson, TacticCategory, UserProgress } from '../types/chess';
 import { categoryLabel } from '../utils/notation';
