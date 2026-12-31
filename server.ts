@@ -13,6 +13,7 @@ import {
   getClubSetting,
   hashPassword,
   pruneExpiredSessions,
+  runInTransaction,
   setClubSetting,
   sha256Hex,
   timingSafeStringEqual,
@@ -362,29 +363,27 @@ async function createApp() {
       return;
     }
 
-    const createAdminTx = db.transaction(() => {
-      if (getAdminCount() > 0) {
-        return { conflict: true as const };
-      }
-      const now = Date.now();
-      const pwHash = hashPassword(password);
-      const result = db
-        .prepare(
-          `INSERT INTO users (
-            username, email, display_name, password_hash, role, status,
-            avatar_color, created_at, updated_at, last_seen_at
-          ) VALUES (?, ?, ?, ?, 'admin', 'approved', '#0F5132', ?, ?, ?)`
-        )
-        .run(username, email, displayName, pwHash, now, now, now);
-
-      const userId = Number(result.lastInsertRowid);
-      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as DbUserRow;
-      const token = createSession(userId);
-      return { conflict: false as const, user, token };
-    });
-
     try {
-      const outcome = createAdminTx();
+      const outcome = runInTransaction(() => {
+        if (getAdminCount() > 0) {
+          return { conflict: true as const };
+        }
+        const now = Date.now();
+        const pwHash = hashPassword(password);
+        const result = db
+          .prepare(
+            `INSERT INTO users (
+              username, email, display_name, password_hash, role, status,
+              avatar_color, created_at, updated_at, last_seen_at
+            ) VALUES (?, ?, ?, ?, 'admin', 'approved', '#0F5132', ?, ?, ?)`
+          )
+          .run(username, email, displayName, pwHash, now, now, now);
+
+        const userId = Number(result.lastInsertRowid);
+        const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as unknown as DbUserRow;
+        const token = createSession(userId);
+        return { conflict: false as const, user, token };
+      });
       if (outcome.conflict) {
         res.status(409).json({ error: 'Es existiert bereits ein Admin-Konto.' });
         return;
@@ -451,7 +450,7 @@ async function createApp() {
       .run(username, email, displayName, pwHash, color, now, now, now);
 
     const userId = Number(info.lastInsertRowid);
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as DbUserRow;
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as unknown as DbUserRow;
     const token = createSession(userId);
 
     res.status(201).json({
@@ -495,13 +494,13 @@ async function createApp() {
           .run('admin', envAdminEmail, 'Club-Admin', hashPassword(envPasscode), now, now, now);
         adminUser = db
           .prepare('SELECT * FROM users WHERE id = ?')
-          .get(Number(resInsert.lastInsertRowid)) as DbUserRow;
+          .get(Number(resInsert.lastInsertRowid)) as unknown as DbUserRow;
       } else if (adminUser.role !== 'admin' || adminUser.status !== 'approved') {
         db.prepare("UPDATE users SET role = 'admin', status = 'approved', updated_at = ? WHERE id = ?").run(
           now,
           adminUser.id
         );
-        adminUser = db.prepare('SELECT * FROM users WHERE id = ?').get(adminUser.id) as DbUserRow;
+        adminUser = db.prepare('SELECT * FROM users WHERE id = ?').get(adminUser.id) as unknown as DbUserRow;
       }
 
       db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').run(now, adminUser.id);
@@ -664,7 +663,7 @@ async function createApp() {
       );
     }
 
-    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as DbUserRow;
+    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as unknown as DbUserRow;
     res.json({ user: serializeSelfUser(updated) });
   });
 
@@ -677,7 +676,7 @@ async function createApp() {
          ORDER BY xp DESC, elo DESC
          LIMIT 100`
       )
-      .all() as DbUserRow[];
+      .all() as unknown as DbUserRow[];
 
     res.json({
       members: rows.map((u) => serializeMember(u)),
@@ -696,7 +695,7 @@ async function createApp() {
          ORDER BY updated_at DESC
          LIMIT 40`
       )
-      .all(userId, userId) as DbMatchRow[];
+      .all(userId, userId) as unknown as DbMatchRow[];
 
     const userIds = new Set<number>();
     for (const m of rows) {
@@ -709,7 +708,7 @@ async function createApp() {
       const placeholders = idArr.map(() => '?').join(',');
       const users = db
         .prepare(`SELECT * FROM users WHERE id IN (${placeholders})`)
-        .all(...idArr) as DbUserRow[];
+        .all(...idArr) as unknown as DbUserRow[];
       for (const u of users) userMap.set(u.id, u);
     }
 
@@ -769,7 +768,7 @@ async function createApp() {
 
     const created = db
       .prepare('SELECT * FROM matches WHERE id = ?')
-      .get(Number(info.lastInsertRowid)) as DbMatchRow;
+      .get(Number(info.lastInsertRowid)) as unknown as DbMatchRow;
     const map = new Map<number, DbUserRow>([
       [me.id, me],
       [opponent.id, opponent],
@@ -813,10 +812,10 @@ async function createApp() {
       matchId
     );
 
-    const updated = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId) as DbMatchRow;
+    const updated = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId) as unknown as DbMatchRow;
     const users = db
       .prepare('SELECT * FROM users WHERE id IN (?, ?)')
-      .all(updated.white_user_id, updated.black_user_id) as DbUserRow[];
+      .all(updated.white_user_id, updated.black_user_id) as unknown as DbUserRow[];
     const map = new Map(users.map((u) => [u.id, u]));
 
     res.json({ match: formatMatchRow(updated, map) });
@@ -910,10 +909,10 @@ async function createApp() {
       matchId
     );
 
-    const updated = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId) as DbMatchRow;
+    const updated = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId) as unknown as DbMatchRow;
     const users = db
       .prepare('SELECT * FROM users WHERE id IN (?, ?)')
-      .all(updated.white_user_id, updated.black_user_id) as DbUserRow[];
+      .all(updated.white_user_id, updated.black_user_id) as unknown as DbUserRow[];
     const map = new Map(users.map((u) => [u.id, u]));
 
     res.json({ match: formatMatchRow(updated, map) });
@@ -971,10 +970,10 @@ async function createApp() {
       return;
     }
 
-    const updated = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId) as DbMatchRow;
+    const updated = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId) as unknown as DbMatchRow;
     const users = db
       .prepare('SELECT * FROM users WHERE id IN (?, ?)')
-      .all(updated.white_user_id, updated.black_user_id) as DbUserRow[];
+      .all(updated.white_user_id, updated.black_user_id) as unknown as DbUserRow[];
     const map = new Map(users.map((u) => [u.id, u]));
 
     res.json({ match: formatMatchRow(updated, map) });
@@ -998,7 +997,7 @@ async function createApp() {
          ORDER BY c.id DESC
          LIMIT 60`
       )
-      .all(channelId) as Array<
+      .all(channelId) as unknown as Array<
       DbChatRow & { display_name: string; username: string; avatar_color: string; role: string }
     >;
 
@@ -1058,7 +1057,7 @@ async function createApp() {
   app.get('/api/admin/users', requireAuth, requireAdmin, (_req, res) => {
     const rows = db
       .prepare('SELECT * FROM users ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'approved\' THEN 1 ELSE 2 END, created_at DESC LIMIT 200')
-      .all() as DbUserRow[];
+      .all() as unknown as DbUserRow[];
 
     const matchCount = (db.prepare('SELECT COUNT(*) as cnt FROM matches').get() as { cnt: number }).cnt;
     const msgCount = (db.prepare('SELECT COUNT(*) as cnt FROM chat_messages').get() as { cnt: number }).cnt;
