@@ -10,6 +10,7 @@ import {
   UserPlus,
   XCircle,
 } from 'lucide-react';
+import { CHESS_LESSONS } from '../content/curriculum';
 import { useLanguage } from '../hooks/useLanguage';
 import { AuthServerStatus, AuthUser } from '../types/club';
 import { ApiError, clubApi } from '../utils/api';
@@ -283,8 +284,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-[54ch]">
             {tr(
-              'Übe mit 48 Kapiteln, Taktik-Aufgaben und Zeit-Challenges. Speichere deinen Fortschritt, bilde Teams, fordere Freunde heraus und prüfe jede Partie Zug für Zug.',
-              'Practice with 48 lessons, tactics puzzles, and timed sprints. Save your progress, join teams, challenge friends, and review every game move by move.'
+              `Übe mit ${CHESS_LESSONS.length} Kapiteln, Taktik-Aufgaben und Zeit-Challenges. Speichere deinen Fortschritt, bilde Teams, fordere Freunde heraus und prüfe jede Partie Zug für Zug.`,
+              `Practice with ${CHESS_LESSONS.length} lessons, tactics puzzles, and timed sprints. Save your progress, join teams, challenge friends, and review every game move by move.`
             )}
           </p>
 

@@ -546,6 +546,14 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
                 {lesson.explanation}
               </p>
+              {lesson.takeaway && (
+                <div className="mt-1 pt-2.5 border-t border-emerald-200/80 dark:border-emerald-800/80 text-xs leading-relaxed text-emerald-950 dark:text-emerald-100">
+                  <span className="font-semibold text-[#0F5132] dark:text-emerald-300">
+                    {tr('Merksatz für deine Partien:', 'Takeaway for real games:')}{' '}
+                  </span>
+                  <span>{lesson.takeaway}</span>
+                </div>
+              )}
             </div>
           )}
 

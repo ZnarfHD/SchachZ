@@ -40,6 +40,7 @@ export interface ChessLesson {
   acceptAnyMate?: boolean;
   hintText: string;
   explanation: string;
+  takeaway?: string;
   introArrows?: BoardArrow[];
   solutionArrows?: BoardArrow[];
 }
@@ -51,6 +52,7 @@ export interface ChessBook {
   eloRange: string;
   methodology: string;
   summary: string;
+  keyRules: string[];
   targetLevel: SkillLevel;
   previewFen: string;
 }

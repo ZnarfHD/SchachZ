@@ -95,8 +95,8 @@ const STUDY_PLANS: Record<Language, Record<SkillLevel, StudyWeek[]>> = {
       },
       {
         week: 'Woche 4',
-        focus: 'Wiederholungs-Zyklus aller 48 Lehrbuch-Stellungen',
-        daily: 'Alle 48 Schlüsselstellungen zügig und fehlerfrei wiederholen + Partien Stufe 5',
+        focus: `Wiederholungs-Zyklus aller ${CHESS_LESSONS.length} Lehrbuch-Stellungen`,
+        daily: `Alle ${CHESS_LESSONS.length} Schlüsselstellungen zügig und fehlerfrei wiederholen + Partien Stufe 5`,
         target: 'Hohe taktische Wachsamkeit und sicheres Vereinsniveau (1800+ Elo)',
       },
     ],
@@ -175,8 +175,8 @@ const STUDY_PLANS: Record<Language, Record<SkillLevel, StudyWeek[]>> = {
       },
       {
         week: 'Week 4',
-        focus: 'Full review cycle across all 48 textbook positions',
-        daily: 'Repeat all 48 key positions quickly and accurately + Level 5 games',
+        focus: `Full review cycle across all ${CHESS_LESSONS.length} textbook positions`,
+        daily: `Repeat all ${CHESS_LESSONS.length} key positions quickly and accurately + Level 5 games`,
         target: 'Strong tactical alertness and club-level play (1800+ Elo)',
       },
     ],

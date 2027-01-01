@@ -3,10 +3,12 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Circle,
   Flame,
   Gauge,
+  ListChecks,
   Trophy,
 } from 'lucide-react';
 import { CHESS_BOOKS, CHESS_LESSONS } from '../content/curriculum';
@@ -49,6 +51,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
 }) => {
   const { lang, tr } = useLanguage();
   const [showQuestsMobile, setShowQuestsMobile] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
 
   const activeLesson = activeLessonId
     ? CHESS_LESSONS.find((l) => l.id === activeLessonId) || null
@@ -115,7 +118,9 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
               <span aria-hidden="true">·</span>
               <span>{tr('7 Bände (Band 0 bis 6)', '7 volumes (Vol. 0 to 6)')}</span>
               <span aria-hidden="true">·</span>
-              <span>{tr('48 Kapitel', '48 chapters')}</span>
+              <span>
+                {tr(`${CHESS_LESSONS.length} Kapitel`, `${CHESS_LESSONS.length} chapters`)}
+              </span>
             </div>
             <h1 className="font-display text-3xl sm:text-5xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight leading-[1.12] text-balance">
               {tr(
@@ -478,6 +483,43 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        {activeBook.keyRules.length > 0 && (
+          <div className="px-5 sm:px-6 py-4 bg-[#F6F7F9]/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setShowGuide((v) => !v)}
+              className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <ListChecks className="w-4 h-4 text-[#0F5132] dark:text-emerald-400 shrink-0" />
+                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  {tr(
+                    `Band-Leitfaden & Kernregeln (${activeBook.keyRules.length} Regeln)`,
+                    `Volume Guide & Key Rules (${activeBook.keyRules.length} rules)`
+                  )}
+                </span>
+              </div>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-500 transition-transform ${
+                  showGuide ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {showGuide && (
+              <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                {activeBook.keyRules.map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="font-mono tabular-nums text-[11px] font-semibold text-[#0F5132] dark:text-emerald-400 mt-0.5 shrink-0">
+                      {idx + 1}.
+                    </span>
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {activeBookLessons.map((lesson) => {
