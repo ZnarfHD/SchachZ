@@ -9,6 +9,7 @@ import {
   createSession,
   db,
   deleteSession,
+  extendSessionIfNeeded,
   getAdminCount,
   getClubSetting,
   hashPassword,
@@ -140,17 +141,126 @@ function serializeMember(u: DbUserRow, isOnlineThresholdMs = 90_000) {
   };
 }
 
+const SESSION_COOKIE_NAME = 'schachz_session';
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
+
+function parseCookie(req: Request, name: string): string | null {
+  const header = req.headers.cookie;
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      const val = part.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return null;
+}
+
+function isHttpsRequest(req: Request): boolean {
+  if (req.secure) return true;
+  const xfp = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (xfp === 'https') return true;
+  const origin = String(req.headers.origin || '').toLowerCase();
+  if (origin.startsWith('https://')) return true;
+  const referer = String(req.headers.referer || '').toLowerCase();
+  if (referer.startsWith('https://')) return true;
+  return false;
+}
+
+function setSessionCookie(req: Request, res: Response, rawToken: string): void {
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawToken)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
+  ];
+  if (isHttpsRequest(req)) {
+    attrs.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    attrs.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', attrs.join('; '));
+}
+
+function clearSessionCookie(req: Request, res: Response): void {
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'Max-Age=0',
+  ];
+  if (isHttpsRequest(req)) {
+    attrs.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    attrs.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', attrs.join('; '));
+}
+
+function verifyCookieMutationCsrf(req: Request): boolean {
+  if (req.headers['x-requested-with'] !== 'SchachZ') {
+    return false;
+  }
+  const originHeader = req.headers.origin;
+  if (originHeader) {
+    try {
+      const originHost = new URL(originHeader).host.toLowerCase();
+      const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      const hostHeader = String(req.headers.host || '').toLowerCase();
+      const isLoopbackHost =
+        hostHeader.startsWith('127.0.0.1') || hostHeader.startsWith('localhost');
+      const expectedHost = forwardedHost || (isLoopbackHost ? '' : hostHeader);
+      if (expectedHost && originHost !== expectedHost) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
+  let rawToken: string | null = null;
+  let viaCookie = false;
+
+  if (header && header.startsWith('Bearer ')) {
+    rawToken = header.slice('Bearer '.length).trim();
+  } else {
+    const cookieToken = parseCookie(req, SESSION_COOKIE_NAME);
+    if (cookieToken) {
+      rawToken = cookieToken.trim();
+      viaCookie = true;
+    }
+  }
+
+  if (!rawToken) {
     res.status(401).json({ error: 'Nicht angemeldet.' });
     return;
   }
-  const rawToken = header.slice('Bearer '.length).trim();
   if (rawToken.length < 32 || rawToken.length > 128) {
+    if (viaCookie) clearSessionCookie(req, res);
     res.status(401).json({ error: 'Ungültige Sitzung.' });
     return;
   }
+
+  const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(req.method.toUpperCase());
+  if (viaCookie && isMutating && !verifyCookieMutationCsrf(req)) {
+    res.status(403).json({ error: 'Anfrage blockiert (Origin-Prüfung fehlgeschlagen).' });
+    return;
+  }
+
   const tokenHash = sha256Hex(rawToken);
   const row = db
     .prepare(
@@ -161,6 +271,7 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
     .get(tokenHash, Date.now()) as DbUserRow | undefined;
 
   if (!row) {
+    if (viaCookie) clearSessionCookie(req, res);
     res.status(401).json({ error: 'Sitzung abgelaufen. Bitte erneut anmelden.' });
     return;
   }
@@ -388,6 +499,8 @@ async function createApp() {
         res.status(409).json({ error: 'Es existiert bereits ein Admin-Konto.' });
         return;
       }
+      setSessionCookie(req, res, outcome.token);
+      res.setHeader('Cache-Control', 'no-store');
       res.status(201).json({
         token: outcome.token,
         user: serializeSelfUser(outcome.user),
@@ -453,6 +566,8 @@ async function createApp() {
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as unknown as DbUserRow;
     const token = createSession(userId);
 
+    setSessionCookie(req, res, token);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(201).json({
       token,
       user: serializeSelfUser(user),
@@ -505,6 +620,8 @@ async function createApp() {
 
       db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').run(now, adminUser.id);
       const token = createSession(adminUser.id);
+      setSessionCookie(req, res, token);
+      res.setHeader('Cache-Control', 'no-store');
       res.json({ token, user: serializeSelfUser(adminUser) });
       return;
     }
@@ -522,6 +639,8 @@ async function createApp() {
     db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').run(now, user.id);
     user.last_seen_at = now;
     const token = createSession(user.id);
+    setSessionCookie(req, res, token);
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ token, user: serializeSelfUser(user) });
   });
 
@@ -530,11 +649,16 @@ async function createApp() {
     if (req.sessionToken) {
       deleteSession(req.sessionToken);
     }
+    clearSessionCookie(req, res);
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ ok: true });
   });
 
   app.get('/api/auth/me', requireAuth, (req: AuthedRequest, res) => {
     const user = req.user!;
+    if (req.sessionToken && extendSessionIfNeeded(req.sessionToken)) {
+      setSessionCookie(req, res, req.sessionToken);
+    }
     const pendingApprovals =
       user.role === 'admin' && user.status === 'approved'
         ? (
@@ -544,6 +668,7 @@ async function createApp() {
           ).cnt
         : 0;
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       user: serializeSelfUser(user),
       pendingApprovals,

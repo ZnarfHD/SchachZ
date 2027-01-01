@@ -13,7 +13,7 @@ import { useLanguage } from './hooks/useLanguage';
 import { useTheme } from './hooks/useTheme';
 import { AppView, BoardTheme, ChessLesson, SkillLevel, TacticCategory, UserProgress } from './types/chess';
 import { AuthServerStatus, AuthUser } from './types/club';
-import { clubApi } from './utils/api';
+import { COOKIE_SESSION_MARKER, clubApi } from './utils/api';
 import { evaluateAchievements, getRankInfo } from './utils/gamification';
 import {
   applyPlacementResult,
@@ -52,9 +52,10 @@ export default function App() {
   const { isDark, toggleTheme, accentTheme, setAccentTheme } = useTheme();
   const { lang, toggleLang, tr } = useLanguage();
 
-  // Auth state (Bearer token strictly held in React memory)
+  // Auth state (persisted across restarts via HttpOnly session cookie)
   const [serverStatus, setServerStatus] = useState<AuthServerStatus | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [pendingApprovals, setPendingApprovals] = useState(0);
@@ -99,6 +100,32 @@ export default function App() {
   useEffect(() => {
     loadServerStatus();
   }, [loadServerStatus]);
+
+  // Restore existing HttpOnly cookie session on app load
+  useEffect(() => {
+    let cancelled = false;
+    clubApi
+      .getMe()
+      .then((res) => {
+        if (cancelled) return;
+        setAuthToken(COOKIE_SESSION_MARKER);
+        setAuthUser(res.user);
+        setPendingApprovals(res.pendingApprovals);
+        if (res.user.status === 'approved') {
+          const merged = mergeLocalAndServerProgress(loadProgress(), res.user.progress);
+          setProgress(merged);
+        }
+      })
+      .catch(() => {
+        // Not signed in yet or session expired
+      })
+      .finally(() => {
+        if (!cancelled) setAuthChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Save local offline cache on every change
   useEffect(() => {
@@ -182,8 +209,8 @@ export default function App() {
     loadServerStatus();
   };
 
-  // Loading / Error state before server status responds
-  if (!serverStatus) {
+  // Loading / Error state before server status and saved session are checked
+  if (!serverStatus || !authChecked) {
     return (
       <div className="min-h-screen bg-[#F6F7F9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
         <div className="text-center space-y-3 max-w-sm">

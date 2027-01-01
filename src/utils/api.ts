@@ -18,6 +18,8 @@ export class ApiError extends Error {
   }
 }
 
+export const COOKIE_SESSION_MARKER = 'cookie-session';
+
 async function apiFetch<T>(
   path: string,
   options: {
@@ -26,16 +28,19 @@ async function apiFetch<T>(
     body?: unknown;
   } = {}
 ): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = {
+    'X-Requested-With': 'SchachZ',
+  };
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  if (options.token) {
+  if (options.token && options.token !== COOKIE_SESSION_MARKER) {
     headers.Authorization = `Bearer ${options.token}`;
   }
 
   const res = await fetch(path, {
     method: options.method || 'GET',
+    credentials: 'same-origin',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
@@ -81,13 +86,13 @@ export const clubApi = {
       body: { identifier, password },
     }),
 
-  logout: (token: string) =>
+  logout: (token?: string | null) =>
     apiFetch<{ ok: boolean }>('/api/auth/logout', {
       method: 'POST',
       token,
     }),
 
-  getMe: (token: string) =>
+  getMe: (token?: string | null) =>
     apiFetch<{
       user: AuthUser;
       pendingApprovals: number;

@@ -225,7 +225,8 @@ export function timingSafeStringEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
+const SESSION_RENEW_THRESHOLD_MS = 1000 * 60 * 60 * 24 * 20; // renew if < 20 days left
 
 export function createSession(userId: number): string {
   const rawToken = crypto.randomBytes(32).toString('hex');
@@ -235,6 +236,23 @@ export function createSession(userId: number): string {
     'INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)'
   ).run(tokenHash, userId, now + SESSION_TTL_MS, now);
   return rawToken;
+}
+
+export function extendSessionIfNeeded(rawToken: string): boolean {
+  const tokenHash = sha256Hex(rawToken);
+  const row = db
+    .prepare('SELECT expires_at FROM sessions WHERE token_hash = ?')
+    .get(tokenHash) as { expires_at: number } | undefined;
+  if (!row) return false;
+  const now = Date.now();
+  if (row.expires_at - now < SESSION_RENEW_THRESHOLD_MS) {
+    db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?').run(
+      now + SESSION_TTL_MS,
+      tokenHash
+    );
+    return true;
+  }
+  return false;
 }
 
 export function deleteSession(rawToken: string): void {
